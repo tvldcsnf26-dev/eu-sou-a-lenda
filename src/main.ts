@@ -13,6 +13,8 @@ class Player extends Actor {
       pos: new Vector(400, 300),
     });
   }
+  onPreUpdate(_engine: Engine, _delta: number) {
+    console.log("frame");
   }
 const player = new Player;
 game.add(player);
