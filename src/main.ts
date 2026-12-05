@@ -1,5 +1,5 @@
 
-import { Engine, Actor, Vector, Keys, ImageSource, Loader, SpriteSheet } from 'excalibur';
+import { Engine, Actor, Vector, Keys, ImageSource, Loader, SpriteSheet,Color } from 'excalibur';
 
 const game = new Engine({
   width: 800,
@@ -59,10 +59,32 @@ class Player extends Actor {
   }
 }
 
+class Enemy extends Actor {
+  target: Player;
+
+  constructor(target: Player) {
+    super({
+      name: 'enemy',
+      width: 48,
+      height: 48,
+      pos: new Vector(100, 100),
+      color: Color.Red,
+    });
+
+    this.target = target;
+  }
+
+  onPreUpdate() {
+    const direction = this.target.pos.sub(this.pos).normalize();
+    this.vel = direction.scale(50);
+  }
+}
+
 const player = new Player();
 game.add(player);
-
-
+const enemy = new Enemy(player);
+game.add(enemy);
+game.currentScene.camera.zoom = 2;
 const loader = new Loader([knightImage]);
 
 game.start(loader);
