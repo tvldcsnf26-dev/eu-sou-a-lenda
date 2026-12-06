@@ -1,11 +1,18 @@
 
-import { Engine, Actor, Vector, Keys, ImageSource, Loader, SpriteSheet,Color } from 'excalibur';
+import {
+  Engine,
+  Actor,
+  Vector,
+  Keys,
+  ImageSource,
+  Loader,
+  SpriteSheet,
+  Color,Text,Font,ScreenElement} from 'excalibur';
 
 const game = new Engine({
   width: 800,
   height: 600,
 });
-
 
 const knightImage = new ImageSource('/KnightMCAnimationsSHEET.png');
 
@@ -20,6 +27,8 @@ const knightSheet = SpriteSheet.fromImageSource({
 });
 
 class Player extends Actor {
+  health = 100;
+
   constructor() {
     super({
       name: 'player',
@@ -28,8 +37,21 @@ class Player extends Actor {
       pos: new Vector(400, 300),
     });
 
-    
     this.graphics.use(knightSheet.getSprite(0, 0));
+  }
+
+  takeDamage(damage: number) {
+    this.health -= damage;
+
+    if (this.health < 0) {
+      this.health = 0;
+    }
+
+    console.log('Vida do jogador:', this.health);
+
+    if (this.health === 0) {
+      console.log('O jogador morreu!');
+    }
   }
 
   onPreUpdate(engine: Engine, _delta: number) {
@@ -51,7 +73,6 @@ class Player extends Actor {
       this.vel.y = 100;
     }
 
-    
     if (this.vel.x !== 0 && this.vel.y !== 0) {
       this.vel.x *= 0.7071;
       this.vel.y *= 0.7071;
@@ -61,6 +82,8 @@ class Player extends Actor {
 
 class Enemy extends Actor {
   target: Player;
+  tempodesdeataque = 0;
+  tocando = false;
 
   constructor(target: Player) {
     super({
@@ -72,19 +95,60 @@ class Enemy extends Actor {
     });
 
     this.target = target;
+
+  
+    this.on('collisionstart', (event) => {
+      if (event.other.owner === this.target) {
+        this.tocando = true;
+      }
+    });
+
+    
+    this.on('collisionend', (event) => {
+      if (event.other.owner === this.target) {
+        this.tocando = false;
+        this.tempodesdeataque = 0;
+      }
+    });
   }
 
-  onPreUpdate() {
+  onPreUpdate(_engine: Engine, delta: number) {
     const direction = this.target.pos.sub(this.pos).normalize();
+
     this.vel = direction.scale(50);
+
+    
+    this.tempodesdeataque += delta;
+
+    if (this.tocando && this.tempodesdeataque >= 1000) {
+      this.target.takeDamage(10);
+
+      this.tempodesdeataque = 0;
+
+      console.log('O inimigo atacou!');
+    }
   }
 }
 
 const player = new Player();
 game.add(player);
+
 const enemy = new Enemy(player);
 game.add(enemy);
+const healthText = new Text({
+  text: 'vida:100',
+  font: new Font({size:20,color:Color.White}),
+});
+const healthhud=new ScreenElement({x:10,y:10});
+healthhud.graphics.use(healthText);
+game.add(healthhud);
+game.on('preupdate', () => {
+  healthText.text = 'vida:'+player.health;
+});
+  
+
 game.currentScene.camera.zoom = 2;
+
 const loader = new Loader([knightImage]);
 
 game.start(loader);
