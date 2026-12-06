@@ -26,6 +26,36 @@ const knightSheet = SpriteSheet.fromImageSource({
   },
 });
 
+let gameover = false;
+
+function mostrarGameOver() {
+  if (gameover) return;
+
+  gameover = true;
+
+  const gameoverText = new Text({
+    text: 'GAME OVER',
+    font: new Font({
+      size: 50,
+      color: Color.Red,
+    }),
+  });
+
+  const gameoverhud = new ScreenElement({
+    x: 400,
+    y: 300,
+  });
+
+  gameoverhud.graphics.use(gameoverText);
+  game.add(gameoverhud);
+
+  console.log('GAME OVER!');
+  setTimeout(() => {
+    game.stop();
+  },100);
+}
+
+
 class Player extends Actor {
   health = 100;
 
@@ -43,14 +73,16 @@ class Player extends Actor {
   takeDamage(damage: number) {
     this.health -= damage;
 
-    if (this.health < 0) {
+    if (this.health <=0) {
       this.health = 0;
     }
 
     console.log('Vida do jogador:', this.health);
 
-    if (this.health === 0) {
+    if (this.health <= 0) {
       console.log('O jogador morreu!');
+      console.log('GAME OVER');
+      mostrarGameOver();
     }
   }
 
@@ -142,9 +174,39 @@ const healthText = new Text({
 const healthhud=new ScreenElement({x:10,y:10});
 healthhud.graphics.use(healthText);
 game.add(healthhud);
-game.on('preupdate', () => {
-  healthText.text = 'vida:'+player.health;
+
+
+
+const gameoverText = new Text({
+  text: 'GAME OVER',
+  font: new Font({
+    size: 50,
+    color: Color.Red,
+  }),
 });
+
+const gameoverhud = new ScreenElement({
+  x: 400,
+  y: 300,
+});
+
+gameoverhud.graphics.use(gameoverText);
+
+game.on('preupdate', () => {
+  healthText.text = 'Vida: ' + player.health;
+
+  if (player.health <= 0 && !gameover) {
+    gameover = true;
+
+    game.currentScene.add(gameoverhud);
+
+    player.vel = Vector.Zero;
+    enemy.vel = Vector.Zero;
+
+    console.log('GAME OVER APARECEU');
+  }
+});
+
   
 
 game.currentScene.camera.zoom = 2;
