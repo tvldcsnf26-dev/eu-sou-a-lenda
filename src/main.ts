@@ -126,6 +126,7 @@ class Player extends Actor {
 
 class Enemy extends Actor {
   target: Player;
+  health = 100;
   tempodesdeataque = 0;
   tocando = false;
 
@@ -137,6 +138,7 @@ class Enemy extends Actor {
       pos: new Vector(100, 100),
       
     });
+
     this.graphics.use(vampireSheet.getSprite(0, 0));  
     this.target = target;
 
@@ -155,6 +157,14 @@ class Enemy extends Actor {
       }
     });
   }
+  takeDamage(damage: number) {
+    this.health -= damage;
+    console.log('Vida do monstro:', this.health);
+    if(this.health <= 0) {
+      this.kill();
+    }
+  }
+
 
   onPreUpdate(_engine: Engine, delta: number) {
     const direction = this.target.pos.sub(this.pos).normalize();
@@ -231,7 +241,14 @@ gameoverhud.graphics.use(gameoverText);
 
 game.on('preupdate', () => {
   healthText.text = 'Vida: ' + player.health+' Garlic: '+player.garlic;
-
+  if(game.input.keyboard.wasPressed(Keys.Space)){
+    const distance = player.pos.distance(enemy.pos);
+    if(player.garlic>0 && distance <= 100){
+      player.garlic -= 1;
+      enemy.takeDamage(25);
+      
+    }
+  }
   if (player.health <= 0 && !gameover) {
     gameover = true;
 
