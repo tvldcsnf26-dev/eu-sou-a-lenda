@@ -230,7 +230,7 @@ const gameoverhud = new ScreenElement({
 gameoverhud.graphics.use(gameoverText);
 
 game.on('preupdate', () => {
-  healthText.text = 'Vida: ' + player.health;
+  healthText.text = 'Vida: ' + player.health+' Garlic: '+player.garlic;
 
   if (player.health <= 0 && !gameover) {
     gameover = true;
