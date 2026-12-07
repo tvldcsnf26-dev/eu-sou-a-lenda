@@ -14,7 +14,7 @@ const game = new Engine({
   height: 600,
 });
 
-const knightImage = new ImageSource('/KnightMCAnimationsSHEET.png');
+const knightImage = new ImageSource('KnightMCAnimationsSHEET.png');
 
 const knightSheet = SpriteSheet.fromImageSource({
   image: knightImage,
