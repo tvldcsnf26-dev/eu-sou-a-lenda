@@ -15,6 +15,8 @@ const game = new Engine({
 });
 
 const knightImage = new ImageSource('KnightMCAnimationsSHEET.png');
+const vampireImage = new ImageSource('Vampire-Glide.png');
+
 
 const knightSheet = SpriteSheet.fromImageSource({
   image: knightImage,
@@ -23,6 +25,15 @@ const knightSheet = SpriteSheet.fromImageSource({
     columns: 8,
     spriteWidth: 48,
     spriteHeight: 48,
+  },
+});
+const vampireSheet = SpriteSheet.fromImageSource({
+  image: vampireImage,
+  grid: {
+    rows: 1,
+    columns: 5,
+    spriteWidth: 24,
+    spriteHeight: 16,
   },
 });
 
@@ -123,9 +134,9 @@ class Enemy extends Actor {
       width: 48,
       height: 48,
       pos: new Vector(100, 100),
-      color: Color.Red,
+      
     });
-
+    this.graphics.use(vampireSheet.getSprite(0, 0));  
     this.target = target;
 
   
@@ -211,6 +222,6 @@ game.on('preupdate', () => {
 
 game.currentScene.camera.zoom = 2;
 
-const loader = new Loader([knightImage]);
+const loader = new Loader([knightImage,vampireImage]);
 
 game.start(loader);
