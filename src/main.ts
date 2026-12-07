@@ -69,6 +69,7 @@ function mostrarGameOver() {
 
 class Player extends Actor {
   health = 100;
+  garlic=0;
 
   constructor() {
     super({
@@ -172,12 +173,37 @@ class Enemy extends Actor {
     }
   }
 }
+class Garlic extends Actor {
+  target: Player;
+ 
+  constructor(target: Player) {
+    super({
+      name: 'garlic',
+      width: 20,
+      height: 20,
+      pos: new Vector(300, 250),
+      color: Color.Green
+    });
+    this.target = target;
+    this.on('collisionstart', (event) => {
+      if (event.other.owner === this.target) {
+        this.target.garlic += 1;
+        console.log('garlic: ', this.target.garlic);
+        this.kill();
+      }
+  });
+}
+}
+  
+    
 
 const player = new Player();
 game.add(player);
 
 const enemy = new Enemy(player);
 game.add(enemy);
+const garlic = new Garlic(player);
+game.add(garlic);
 const healthText = new Text({
   text: 'vida:100',
   font: new Font({size:20,color:Color.White}),
@@ -224,4 +250,4 @@ game.currentScene.camera.zoom = 2;
 
 const loader = new Loader([knightImage,vampireImage]);
 
-game.start(loader);
+game.start(loader)
