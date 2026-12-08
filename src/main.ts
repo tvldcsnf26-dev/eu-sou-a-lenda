@@ -319,6 +319,20 @@ const gameoverhud = new ScreenElement({
 });
 
 gameoverhud.graphics.use(gameoverText);
+let venceu=false;
+const venceuText = new Text({
+  text: 'VOCE VENCEU',
+  font: new Font({size: 50, color: Color.Green}),
+});
+const victoryhud = new ScreenElement({x: 250, y: 250});
+victoryhud.graphics.use(venceuText);
+game.on('preupdate', () => {
+  if(enemy.health <= 0 && !venceu &&!gameover){
+
+    venceu=true;
+    game.add(victoryhud);
+  }
+});
 
 game.on('preupdate', () => {
   healthText.text = 'Vida: ' + player.health+' Garlic: '+player.garlic;
