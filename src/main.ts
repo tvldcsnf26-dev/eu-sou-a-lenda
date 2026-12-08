@@ -1,4 +1,4 @@
-
+import './style.css';
 import {
   Engine,
   Actor,
@@ -7,16 +7,17 @@ import {
   ImageSource,
   Loader,
   SpriteSheet,
-  Color,Text,Font,ScreenElement} from 'excalibur';
+  Color,Text,Font,ScreenElement,DisplayMode} from 'excalibur';
 
 const game = new Engine({
   width: 800,
   height: 600,
+  displayMode: DisplayMode.FitScreenAndFill,
 });
 
 const knightImage = new ImageSource('KnightMCAnimationsSHEET.png');
 const vampireImage = new ImageSource('Vampire-Glide.png');
-
+const garlicImage = new ImageSource('garlic.png');
 
 const knightSheet = SpriteSheet.fromImageSource({
   image: knightImage,
@@ -70,7 +71,7 @@ function mostrarGameOver() {
 class Player extends Actor {
   health = 100;
   garlic=0;
-
+  ultimaDirecao = new Vector(1, 0);
   constructor() {
     super({
       name: 'player',
@@ -121,14 +122,21 @@ class Player extends Actor {
       this.vel.x *= 0.7071;
       this.vel.y *= 0.7071;
     }
+    if (this.vel.x !== 0 || this.vel.y !== 0) {
+      this.ultimaDirecao = this.vel.normalize();
+    }
+    
   }
 }
 
 class Enemy extends Actor {
   target: Player;
   health = 100;
+  
   tempodesdeataque = 0;
   tocando = false;
+  tempopiscando=0;
+  piscando=false;
 
   constructor(target: Player) {
     super({
@@ -160,6 +168,9 @@ class Enemy extends Actor {
   takeDamage(damage: number) {
     this.health -= damage;
     console.log('Vida do monstro:', this.health);
+  
+    this.piscando=true;
+    this.tempopiscando=150;
     if(this.health <= 0) {
       this.kill();
     }
@@ -167,9 +178,16 @@ class Enemy extends Actor {
 
 
   onPreUpdate(_engine: Engine, delta: number) {
+    if(this.piscando){
+      this.tempopiscando -= delta;
+      if(this.tempopiscando <= 0){
+        this.piscando=false;
+      }
+    }
+    this.graphics.opacity = this.piscando ? 0.3 : 1;
     const direction = this.target.pos.sub(this.pos).normalize();
 
-    this.vel = direction.scale(50);
+    this.vel = direction.scale(60);
 
     
     this.tempodesdeataque += delta;
@@ -181,20 +199,25 @@ class Enemy extends Actor {
 
       console.log('O inimigo atacou!');
     }
+    ;
+
   }
 }
 class Garlic extends Actor {
   target: Player;
  
-  constructor(target: Player) {
+  constructor(target: Player,x:number,y:number) {
     super({
       name: 'garlic',
       width: 20,
       height: 20,
-      pos: new Vector(300, 250),
-      color: Color.Green
+      pos: new Vector(x, y),
+      
     });
     this.target = target;
+   const sprite= garlicImage.toSprite();
+   sprite.scale = new Vector(0.02,0.02);
+    this.graphics.use(sprite);
     this.on('collisionstart', (event) => {
       if (event.other.owner === this.target) {
         this.target.garlic += 1;
@@ -204,16 +227,74 @@ class Garlic extends Actor {
   });
 }
 }
-  
+class garlicshoot extends Actor {
+  lifetime=0;
+  voltando=false;
+  player: Player;
+  constructor(x:number,y:number,direcao:Vector,player:Player) {
+    super({
+      name: 'garlicshoot',
+      width: 10,
+      height: 10,
+      pos: new Vector(x, y),
     
+      
+    });
+    this.player=player;
+    const sprite= garlicImage.toSprite();
+    sprite.scale = new Vector(0.02,0.02);
+    this.graphics.use(sprite);
+    this.vel = direcao.scale(300);
+    this.on('collisionstart', (event) => {
+      if (event.other.owner instanceof Enemy) {
+        if(!this.voltando && event.other.owner instanceof Enemy){
+          event.other.owner.takeDamage(25);
+          this.voltando=true;
+        }
+        
+        this.kill();
+      }
+    });
+  }
+  onPreUpdate(_engine: Engine, delta: number) {
+    this.lifetime += delta;
+    if (this.lifetime >= 1000) {
+      this.voltando=true;
+    }
+  
+  if (this.voltando) {
+    const distancia= this.player.pos.distance(this.pos);
+    if(distancia>20){
+      this.player.garlic += 1;
+      console.log('alhor recuperado');
+      this.kill();
+      return;
+    }
+  }
+    const direcao = this.player.pos.sub(this.pos).normalize();
+    this.vel = direcao.scale(300);
+  
+  }
+
+
+}   
 
 const player = new Player();
 game.add(player);
 
+
 const enemy = new Enemy(player);
 game.add(enemy);
-const garlic = new Garlic(player);
+const garlic = new Garlic(player,540,400);
+const garlic2 = new Garlic(player,260,200);
+const garlic3 = new Garlic(player,540,200);
+const garlic4 = new Garlic(player,260,400);
+const garlic5 = new Garlic(player,400,170);
 game.add(garlic);
+game.add(garlic2);
+game.add(garlic3);
+game.add(garlic4);
+game.add(garlic5);
 const healthText = new Text({
   text: 'vida:100',
   font: new Font({size:20,color:Color.White}),
@@ -242,13 +323,13 @@ gameoverhud.graphics.use(gameoverText);
 game.on('preupdate', () => {
   healthText.text = 'Vida: ' + player.health+' Garlic: '+player.garlic;
   if(game.input.keyboard.wasPressed(Keys.Space)){
-    const distance = player.pos.distance(enemy.pos);
-    if(player.garlic>0 && distance <= 100){
+    if(player.garlic>0){
       player.garlic -= 1;
-      enemy.takeDamage(25);
-      
-    }
+      const tiro = new garlicshoot(player.pos.x,player.pos.y,player.ultimaDirecao,player);
+
+    game.add(tiro);
   }
+}
   if (player.health <= 0 && !gameover) {
     gameover = true;
 
@@ -263,8 +344,8 @@ game.on('preupdate', () => {
 
   
 
-game.currentScene.camera.zoom = 2;
+game.currentScene.camera.zoom = 1.3;
 
-const loader = new Loader([knightImage,vampireImage]);
+const loader = new Loader([knightImage,vampireImage,garlicImage]);
 
 game.start(loader)
